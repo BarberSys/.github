@@ -88,7 +88,9 @@ async function main() {
   const token = process.env.PROJECTS_TOKEN;
   const owner = process.env.PROJECT_OWNER;
   const projectNumber = Number(process.env.PROJECT_NUMBER);
-  if (!token || !owner || !Number.isSafeInteger(projectNumber) || projectNumber < 1) throw new Error('Set PROJECTS_TOKEN, PROJECT_OWNER and PROJECT_NUMBER');
+  if (!token?.trim()) throw new Error('PROJECTS_TOKEN is missing. Add this Actions secret in repository Settings > Secrets and variables > Actions, then run a manual dry run. See docs/sprint-automation.md.');
+  if (!owner?.trim()) throw new Error('PROJECT_OWNER is missing. Set the organization login; the workflow normally uses the repository owner.');
+  if (!Number.isSafeInteger(projectNumber) || projectNumber < 1) throw new Error('PROJECT_NUMBER must be a positive integer. Check the SPRINT_PROJECT_NUMBER Actions variable (default: 1).');
   const graphql = async (query, variables) => {
     const response = await fetch('https://api.github.com/graphql', {
       method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },

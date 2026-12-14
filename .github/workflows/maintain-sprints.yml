@@ -28,7 +28,14 @@ jobs:
           persist-credentials: false
       - name: Test planner and API orchestration
         run: node --test scripts/maintain-sprints.test.mjs
+      - name: Explain inactive schedule
+        if: github.event_name == 'schedule' && vars.SPRINT_AUTOMATION_ENABLED != 'true'
+        run: |
+          echo '::notice title=Sprint setup required::Scheduled maintenance is inactive. Configure PROJECTS_TOKEN, validate manual dry-run/apply, then set SPRINT_AUTOMATION_ENABLED=true. See docs/sprint-automation.md.'
+          echo '### Sprint automation requires setup' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No Project API request or sprint change was made. Configure the PROJECTS_TOKEN Actions secret, validate manual dry-run/apply, then set the SPRINT_AUTOMATION_ENABLED Actions variable to true. See docs/sprint-automation.md.' >> "$GITHUB_STEP_SUMMARY"
       - name: Maintain iteration horizon
+        if: github.event_name != 'schedule' || vars.SPRINT_AUTOMATION_ENABLED == 'true'
         env:
           PROJECTS_TOKEN: ${{ secrets.PROJECTS_TOKEN }}
           PROJECT_OWNER: ${{ github.repository_owner }}

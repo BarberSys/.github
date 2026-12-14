@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { lisbonDate, maintainSprints, planSprints } from './maintain-sprints.mjs';
+
+for (const [name, overrides, message] of [
+  ['missing credential', { PROJECTS_TOKEN: '' }, /PROJECTS_TOKEN is missing.*Actions secret/],
+  ['blank credential', { PROJECTS_TOKEN: '   ' }, /PROJECTS_TOKEN is missing/],
+  ['missing owner', { PROJECT_OWNER: '' }, /PROJECT_OWNER is missing/],
+  ['invalid project number', { PROJECT_NUMBER: 'invalid' }, /PROJECT_NUMBER must be a positive integer/],
+]) test(`CLI explains setup failure without exposing a credential: ${name}`, () => {
+  const token = 'synthetic-credential-never-log';
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL('./maintain-sprints.mjs', import.meta.url)), '--dry-run'], {
+    env: { ...process.env, PROJECTS_TOKEN: token, PROJECT_OWNER: 'Example', PROJECT_NUMBER: '1', ...overrides },
+    encoding: 'utf8', timeout: 5000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, message);
+  assert.equal(result.stdout, '');
+  assert.ok(!result.stderr.includes(token));
+});
 
 const config = () => ({ duration: 14, startDay: 1,
   completedIterations: [
